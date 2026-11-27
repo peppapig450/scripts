@@ -92,7 +92,8 @@ main() {
   log_to_fd "INFO" "Cleansing complete. Have a fantastic day." "$fd"
 
   # bash guarantees this to be numeric so we dont need to quote
-  exec ${fd}>&-
+  # NOTE: this above comment remains to document my stupidity of defending something that is incorrect
+  exec {fd}>&-
 }
 
 # do not run this when being sourced
