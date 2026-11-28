@@ -8,7 +8,7 @@
 set -eu # we don't know what shell we are in yet, so use posix defaults
 
 # we early exit here if the bash version is not supported before anything else gets parsed or ran
-if ((BASH_VERSINFO[0] > 4)) || { ((BASH_VERSINFO[0] == 4)) && ((BASH_VERSINFO[1] >= 0)); }; then
+if ((BASH_VERSINFO[0] > 4)) || { ((BASH_VERSINFO[0] == 4)) && ((BASH_VERSINFO[1] >= 3)); }; then
   : # good to go!
 else
   printf "No nameref support = no run; install Bash from homebrew and come back later." >&2
