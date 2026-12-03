@@ -170,9 +170,17 @@ int advise_cache(const config_t *config, int advice) {
     goto cleanup;
   }
 
-  if (posix_fadvise(fd, 0, st.st_size, advice) != 0) {
-    perror("posix_fadvise");
-    goto cleanup;
+  // WILLNEED initiates async readahead; sequential reads are more
+  // reliable for cache warming. DONTNEED may retain dirty pages unless
+  // fdatasync() or fsync() is performed first. neither guarantees residency
+  // or eviction, so verify cache state before benchmarking.
+  //
+  // a length of 0 applies advice thru EOF without relying on the
+  // potentially stale file size obtained by fstat().
+  int err = posix_fadvise(fd, 0, 0, advice);
+  if (err != 0) {
+      fprintf(stderr, "posix_fadvise: %s\n", strerror(err));
+      goto cleanup;
   }
 
   const char *action_str =
