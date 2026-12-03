@@ -23,6 +23,7 @@ static long page_size;
 // Function Prototypes
 static void print_usage(const char *program_name);
 static operation_t parse_operation(const char *op_str);
+static int open_regular_file(const char *filename, struct stat *st);
 static int check_page_cache(const config_t *config);
 static int advise_cache(const config_t *config, int advice);
 
@@ -59,6 +60,38 @@ operation_t parse_operation(const char *op_str) {
 }
 
 /**
+ * @brief Opens a regular file for read-only access and retrieves its metadata.
+ * @param filename Path to the file.
+ * @param st Pointer to the stat structure to populate.
+ * @return File descriptor on success, -1 on failure.
+ *         The caller is responsible for closing the returned descriptor.
+ */
+static int open_regular_file(const char* filename, struct stat *st) {
+  // prevent blocking on FIFOs before validating the file type
+  int fd = open(filename, O_RDONLY | O_NONBLOCK);
+  if (fd == -1) {
+    perror("open");
+    return -1;
+  }
+
+  if (fstat(fd, st) == -1) {
+    perror("fstat");
+    goto cleanup;
+  }
+
+  if (!S_ISREG(st->st_mode)) {
+    fprintf(stderr, "Error: Not a regular file: %s\n", filename);
+    goto cleanup;
+  }
+
+  return fd;
+
+cleanup:
+  close(fd);
+  return -1;
+}
+
+/**
  * @brief Check which pages of a file are in the page cache using mincore().
  * @param config Pointer to the configuration struct.
  * @return 0 on success, -1 on failure.
@@ -70,15 +103,8 @@ int check_page_cache(const config_t *config) {
   unsigned char *vec = NULL;
   int ret = -1;
 
-  if ((fd = open(config->filename, O_RDONLY)) == -1) {
-    perror("open");
+  if ((fd = open_regular_file(config->filename, &st)) == -1)
     goto cleanup;
-  }
-
-  if (fstat(fd, &st) == -1) {
-    perror("fstat");
-    goto cleanup;
-  }
 
   if (st.st_size == 0) {
     if (config->verbose)
@@ -153,15 +179,8 @@ int advise_cache(const config_t *config, int advice) {
   struct stat st;
   int ret = -1;
 
-  if ((fd = open(config->filename, O_RDONLY)) == -1) {
-    perror("open");
+  if ((fd = open_regular_file(config->filename, &st)) == -1)
     goto cleanup;
-  }
-
-  if (fstat(fd, &st) == -1) {
-    perror("fstat");
-    goto cleanup;
-  }
 
   if (st.st_size == 0) {
     if (config->verbose)
