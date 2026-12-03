@@ -232,17 +232,17 @@ int main(int argc, char *argv[]) {
       break;
     case 'h':
       print_usage(argv[0]);
-      return 0;
+      return EXIT_SUCCESS;
     default: /* '?' */
       print_usage(argv[0]);
-      return 1;
+      return EXIT_FAILURE;
     }
   }
 
   if (optind + 2 != argc) {
     fprintf(stderr, "Error: Missing operation or filename.\n\n");
     print_usage(argv[0]);
-    return 1;
+    return EXIT_FAILURE;
   }
 
   config.op = parse_operation(argv[optind]);
@@ -251,18 +251,25 @@ int main(int argc, char *argv[]) {
   if (config.op == OP_INVALID) {
     fprintf(stderr, "Error: Invalid operation '%s'.\n\n", argv[optind]);
     print_usage(argv[0]);
-    return 1;
+    return EXIT_FAILURE;
   }
+
+  int ret;
 
   switch (config.op) {
   case OP_CHECK:
-    return check_page_cache(&config);
+    ret = check_page_cache(&config);
+    break;
   case OP_ADD:
-    return advise_cache(&config, POSIX_FADV_WILLNEED);
+    ret = advise_cache(&config, POSIX_FADV_WILLNEED);
+    break;
   case OP_REMOVE:
-    return advise_cache(&config, POSIX_FADV_DONTNEED);
+    ret = advise_cache(&config, POSIX_FADV_DONTNEED);
+    break;
   default:
     fprintf(stderr, "Error: Unknown operation.\n");
-    return 1;
+    return EXIT_FAILURE;
   }
+
+  return ret == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
