@@ -1,6 +1,6 @@
 # Compiler and flags
 CC       = clang
-CFLAGS   = -Wall -Wextra -pedantic -O2 -std=gnu11 
+CFLAGS   = -Wall -Wextra -pedantic -O2 -std=gnu11
 
 # Program name and source
 TARGET   = cache_helper
@@ -9,12 +9,19 @@ SOURCE   = cache_helper.c
 # Installation prefix
 PREFIX   ?= $(HOME)/.local
 
-.PHONY: all debug install uninstall clean test-setup test help
+HOST_OS  := $(shell uname -s)
+
+.PHONY: all debug install uninstall clean test-setup test help check-platform
 
 all: $(TARGET)
 
+check-platform:
+ifneq ($(HOST_OS),Linux)
+	$(error $(TARGET) is supported on Linux only (detected: $(HOST_OS)))
+endif
+
 # Build target
-$(TARGET): $(SOURCE)
+$(TARGET): $(SOURCE) | check-platform
 	$(CC) $(CFLAGS) -o $@ $<
 
 # Debug build adds symbols and debug define
@@ -64,4 +71,3 @@ help:
 	@echo "  clean      Remove built files"
 	@echo "  test       Run basic functionality tests"
 	@echo "  help       Show this help message"
-
