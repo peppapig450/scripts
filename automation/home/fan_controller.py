@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Modern WAC Smart Fan Controller with Python 3.12+ features."""
+# /// script
+# requires-python = ">=3.14"
+# dependencies = [
+#     "requests",
+#     "urllib3",
+# ]
+# ///
+"""WAC Smart Fan Controller"""
 
 import argparse
 import json
